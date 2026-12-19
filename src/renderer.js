@@ -84,9 +84,30 @@ export function renderNet(container,state,{mode='net',selected=-1,focus=null,onS
  const focused=container.contains(document.activeElement)?document.activeElement.dataset.slot:undefined;
  container.classList.toggle('ring-view',mode==='ring');
  const svg=svgNode('svg',{viewBox:mode==='ring'?'0 0 400 400':'0 0 360 280',role:'group','aria-label':mode==='ring'?'三组交叠圆轨道，54 个交点对应魔方贴纸':'魔方六面展开图'});
+ const shapes=[];
+ const activeSlot=Number(container.dataset.focusSlot)||0;
+ const moveFocus=index=>{
+  const from=Number(container.dataset.focusSlot)||0;
+  shapes[from]?.setAttribute('tabindex','-1');
+  container.dataset.focusSlot=String(index);
+  shapes[index].setAttribute('tabindex','0');
+ };
  const addSticker=(shape,index,label)=>{
-  shape.setAttribute('fill',COLORS[colorAt(state,index)]);shape.setAttribute('stroke',state[index]===selected?'#ffffff':focus===SLOTS[index].face?'#dbf4ec':'#12202c');shape.setAttribute('stroke-width',state[index]===selected?3:1.7);shape.setAttribute('class','svg-sticker');shape.setAttribute('tabindex','0');shape.setAttribute('role','button');shape.setAttribute('aria-pressed',String(state[index]===selected));shape.setAttribute('aria-label',`${SLOTS[index].face}${index%9+1} / ${colorAt(state,index)}`);shape.dataset.slot=index;
-  const title=svgNode('title');title.textContent=`${SLOTS[index].face}${index%9+1} / ${colorAt(state,index)}`;shape.append(title);shape.addEventListener('click',()=>onSelect(index));shape.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(index);}});svg.append(shape);if(label)svg.append(label);
+  shape.setAttribute('fill',COLORS[colorAt(state,index)]);shape.setAttribute('stroke',state[index]===selected?'#ffffff':focus===SLOTS[index].face?'#dbf4ec':'#12202c');shape.setAttribute('stroke-width',state[index]===selected?3:1.7);shape.setAttribute('class','svg-sticker');shape.setAttribute('tabindex',index===activeSlot?'0':'-1');shape.setAttribute('role','button');shape.setAttribute('aria-pressed',String(state[index]===selected));shape.setAttribute('aria-label',`${SLOTS[index].face}${index%9+1} / ${colorAt(state,index)}`);shape.dataset.slot=index;
+  shapes[index]=shape;
+  const title=svgNode('title');title.textContent=shape.getAttribute('aria-label');shape.append(title);
+  shape.addEventListener('focus',()=>moveFocus(index));
+  shape.addEventListener('click',()=>{moveFocus(index);onSelect(index);});
+  shape.addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(index);return;}
+   const dirs={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3};
+   const next=e.key==='Home'?index-index%9:e.key==='End'?index-index%9+8:
+    Object.hasOwn(dirs,e.key)?(index+dirs[e.key]+SLOTS.length)%SLOTS.length:null;
+   if(next===null)return; // Tab must leave the diagram normally.
+   e.preventDefault();shapes[next].focus({preventScroll:true});
+  });
+  svg.append(shape);if(label)svg.append(label);
  };
  if(mode==='net'){
   const layout={U:[1,0],L:[0,1],F:[1,1],R:[2,1],B:[3,1],D:[1,2]},step=23,gap=4,ox=15,oy=28;

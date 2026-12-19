@@ -43,11 +43,32 @@ with sync_playwright() as p:
     page.wait_for_timeout(100)
     check('Initial solved cube and 54 net stickers', snap(page)['solved'] and page.locator('#flat-view [data-slot]').count()==54)
     check('No horizontal desktop overflow', page.evaluate('document.body.scrollWidth <= innerWidth'))
+    sticker='#flat-view [data-slot="0"]'
+    page.locator(sticker).focus()
+    check('Whole diagram uses a single Tab stop', page.locator('#flat-view [tabindex="0"]').count()==1)
+    for key,slot in [('ArrowRight',1),('ArrowDown',4),('End',8),('Home',0),('ArrowLeft',53)]:
+        page.keyboard.press(key)
+        check('Sticker navigation '+key, page.evaluate('Number(document.activeElement.dataset.slot)')==slot)
+    page.keyboard.press('Enter')
+    check('Selection and focus survive redraw',snap(page)['selected']==snap(page)['state'][53] and page.evaluate('document.activeElement.dataset.slot')=='53')
+    page.keyboard.press('Tab')
+    check('One Tab exits diagram', not page.evaluate("document.querySelector('#flat-view').contains(document.activeElement)"))
     page.select_option('#speed','40')
     page.locator('[data-move="R"]').click()
     page.wait_for_function('CubeLabDebug.snapshot().moves===1 && !CubeLabDebug.snapshot().busy')
     r_state=snap(page)['state']
     check('R changes state',not snap(page)['solved'])
+    page.evaluate('''document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'u',code:'KeyU',isComposing:true,bubbles:true}))''')
+    idle(page);check('Composing a character does not turn the board',snap(page)['state']==r_state)
+    page.click('#map-expand')
+    page.keyboard.press('u');page.keyboard.press('Control+z');idle(page)
+    check('Expanded map isolates cube shortcuts',snap(page)['state']==r_state and snap(page)['moves']==1)
+    page.locator('#expanded-flat-view [tabindex="0"]').focus();page.keyboard.press('ArrowRight');page.keyboard.press('Space')
+    check('Expanded map keeps sticker keyboard selection',page.evaluate('document.activeElement.dataset.slot')=='1' and snap(page)['selected']==r_state[1])
+    page.keyboard.press('Escape');check('Escape closes expanded map',not page.locator('#map-dialog').evaluate('e=>e.open'))
+    page.click('[data-page="learn"]');page.keyboard.press('Control+z')
+    check('Classroom does not undo practice moves',snap(page)['state']==r_state)
+    page.click('[data-page="play"]')
     colors=['#f5cc42','#ef6663','#50cbb0','#edf0f6','#f5a05a','#729bed']
     stickers=page.locator('#flat-view [data-slot]').evaluate_all('(els)=>els.map(e=>({slot:+e.dataset.slot,fill:e.getAttribute("fill")}))')
     check('All 54 2D stickers match the model',all(x['fill']==colors[r_state[x['slot']]//9] for x in stickers))
@@ -72,10 +93,18 @@ with sync_playwright() as p:
     check('Pause remains paused after in-flight move completes',snap(page)['cursor']==paused)
     page.click('#play-pause');done(page)
     check('Full seven-stage replay solves the cube',snap(page)['solved'] and all(snap(page)['stageFlags']))
+    # set_content has an opaque origin; deliberately acknowledge its save warning
+    # before entering a throwaway practice, just as a player without storage would.
+    def permit_temporary_practice(dialog):
+        assert dialog.type == 'confirm' and '仍要进入临时练习' in dialog.message
+        dialog.accept()
+    page.once('dialog',permit_temporary_practice)
     for i in range(7):
         page.locator('[data-lesson]').nth(i).click();page.click('#lesson-load')
         page.click('#play-pause');done(page)
         check('Matched lesson '+str(i+1)+' solves its example',snap(page)['solved'])
+    page.click('#return-game')
+    check('Returning from lessons restores original solved board',snap(page)['solved'])
     page.locator('[data-view="ring"]').click()
     check('Ring view has 54 linked stickers',snap(page)['view']=='ring' and page.locator('#flat-view [data-slot]').count()==54)
     page.locator('#flat-view [data-slot="7"]').click()

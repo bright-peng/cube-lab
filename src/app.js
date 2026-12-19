@@ -238,9 +238,9 @@ $('import-state').onclick=()=>{if(!blocked())$('import-file').click();};
 $('import-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(blocked())throw new Error('请等待当前转动结束。');if(file.size>100000)throw new Error('进度文件过大。');const data=JSON.parse(await file.text());if(data.version!==1)throw new Error('不支持此进度格式。');const imported=validateState(data.state);if(original)throw new Error('请先返回原局。');if(blocked())throw new Error('当前正在转动，请稍后重新导入。');changeState(imported,{scrambleLabel:String(data.scramble||'导入的合法状态').slice(0,1500)});moveCount=Number.isSafeInteger(data.moves)&&data.moves>=0?data.moves:0;elapsed=Number.isFinite(data.elapsed)&&data.elapsed>=0?data.elapsed:0;assisted=!!data.assisted;renderVisuals();save();toast('进度已导入，并通过魔方物理合法性校验。');}catch(error){toast('无法导入：'+error.message);}finally{e.target.value='';}};
 $('copy-solution').onclick=async()=>{if(!plan)return;const text=plan.steps.map(s=>s.move).join(' ');try{await navigator.clipboard.writeText(text);toast('完整公式已复制。');}catch{download(text,'cube-lab-solution.txt','text/plain;charset=utf-8');toast('浏览器禁止剪贴板访问，已改为导出公式文本。');}};
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.target.closest('input,textarea,select')||$('help-dialog').open)return;
+ if(e.defaultPrevented||e.isComposing||page!=='play'||document.querySelector('dialog[open]')||e.target.isContentEditable||e.target.closest('input,textarea,select'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
- if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||page!=='play')return;
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();togglePlay();}
  else if(e.key==='ArrowRight'){e.preventDefault();if(!playing)nextStep();}
  else if(e.key==='ArrowLeft'){e.preventDefault();previousStep();}

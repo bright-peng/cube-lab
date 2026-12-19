@@ -11,3 +11,6 @@
 .visual-grid:has(.ring-view){grid-template-columns:minmax(0,1fr) 310px}.flat-view.ring-view{height:280px}.svg-sticker:focus-visible{outline:none;stroke:#fff;stroke-width:3.5}
 @media(min-width:641px) and (max-width:1150px){.visual-grid:has(.ring-view){grid-template-columns:minmax(0,1fr) 280px}.flat-view.ring-view{height:252px}}
 @media(max-width:640px){.visual-grid:has(.ring-view){grid-template-columns:1fr}.map-wrap:has(.ring-view){display:flex;flex-direction:column;gap:9px}.map-wrap:has(.ring-view)>*{width:100%;margin:0}.map-wrap:has(.ring-view) .ring-view{height:auto;aspect-ratio:1}.map-wrap:has(.ring-view) p{font-size:10px}.map-wrap:has(.ring-view) .face-legend{justify-content:center;gap:18px}}
+
+/* Show keyboard instructions only while navigating a diagram. */
+.map-key-hint{display:none;color:var(--muted);font-size:12px}#flat-view:focus-within + .map-key-hint,#expanded-flat-view:focus-within + .map-key-hint{display:block}
