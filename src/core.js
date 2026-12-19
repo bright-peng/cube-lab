@@ -57,6 +57,13 @@ export const colorAt=(s,i)=>FACES[Math.floor(s[i]/9)];
 export const facelets=s=>Array.from(s,v=>FACES[Math.floor(v/9)]).join('');
 export const positions=s=>{const p=new Uint8Array(54);s.forEach((v,i)=>p[v]=i);return p;};
 export const EDGE_SLOTS=SLOTS.filter(s=>s.p.filter(x=>x!==0).length===2).map(s=>s.index);
+export function predictionTarget(state,move){
+ const after=applyMove(state,move);
+ const moved=i=>state[i]!==after[i];
+ const edge=EDGE_SLOTS.find(i=>moved(i)&&colorAt(state,i)==='D');
+ const id=state[edge??EDGE_SLOTS.find(moved)];
+ return {id,destination:positions(after)[id]};
+}
 export const CORNER_SLOTS=SLOTS.filter(s=>s.p.every(x=>x!==0)).map(s=>s.index);
 export const DOWN_EDGES=[28,30,32,34],DOWN_CORNERS=[27,29,33,35];
 export const MID_EDGES=[21,23,48,50],UP_EDGES=[1,3,5,7],UP_CORNERS=[0,2,6,8];

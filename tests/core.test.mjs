@@ -1,6 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {SOLVED,FACES,MOVE_TOKENS,applyMove,applyAlgorithm,inverseAlgorithm,inverseMove,isSolved,parseAlgorithm,validateState,scramble,facelets,stageFlags} from '../src/core.js';
+import {predictionTarget,EDGE_SLOTS,SOLVED,FACES,MOVE_TOKENS,applyMove,applyAlgorithm,inverseAlgorithm,inverseMove,isSolved,parseAlgorithm,validateState,scramble,facelets,stageFlags} from '../src/core.js';
 import {solve,initialize,MACROS} from '../src/solver.js';
+test('prediction follows a moving edge without changing the lesson',()=>{
+ const start=applyMove(SOLVED,'F2'),copy=start.slice();
+ for(const move of MOVE_TOKENS){
+  const {id,destination}=predictionTarget(start,move);
+  assert(EDGE_SLOTS.includes(destination));
+  assert.notEqual(start[destination],id);
+  assert.equal(applyMove(start,move)[destination],id);
+ }
+ assert.deepEqual(start,copy);
+ assert.equal(predictionTarget(start,'F2').destination,28);
+});
 for(const f of FACES)test(`${f}: four turns are identity`,()=>assert.deepEqual(applyAlgorithm(SOLVED,[f,f,f,f]),SOLVED));
 for(const m of MOVE_TOKENS)test(`${m}: inverse and legality`,()=>{const s=applyMove(SOLVED,m);assert.deepEqual(validateState(s),s);assert.deepEqual(applyMove(s,inverseMove(m)),SOLVED);});
 test('Parser supports compact notation, rejects unsupported tokens',()=>{assert.deepEqual(parseAlgorithm("RUR'U' F2"),['R','U',"R'","U'",'F2']);assert.throws(()=>parseAlgorithm('R x'));assert.throws(()=>parseAlgorithm('R3'));assert.throws(()=>parseAlgorithm('<script>'));});
